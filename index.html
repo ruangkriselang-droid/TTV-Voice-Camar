@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VitalsVoice Elite Pro</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+
+        :root {
+            --primary-gradient: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+            --medical-blue: #2563eb;
+        }
+
+        body { 
+            background-color: #f8fafc; 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            color: #1e293b;
+            letter-spacing: -0.01em;
+        }
+
+        .app-container { 
+            max-width: 600px; 
+            margin: auto; 
+            min-height: 100vh; 
+            background: white; 
+            padding-bottom: 120px; 
+            box-shadow: 0 0 50px rgba(0,0,0,0.02);
+        }
+        
+        .header { 
+            background: var(--primary-gradient); 
+            color: white; 
+            padding: 45px 25px; 
+            border-radius: 0 0 40px 40px; 
+            text-align: center;
+            box-shadow: 0 15px 30px rgba(37, 99, 235, 0.2);
+        }
+
+        .header h3 { font-weight: 800; }
+
+        .vitals-card { 
+            border: 1px solid #f1f5f9; 
+            border-radius: 24px; 
+            background: #ffffff;
+            margin-bottom: 16px; 
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .vitals-card:focus-within {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05);
+            border-color: #3b82f6;
+        }
+
+        .vitals-card::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0; bottom: 0;
+            width: 6px;
+        }
+
+        .card-td::before { background: #ef4444; }
+        .card-nadi::before { background: #f59e0b; }
+        .card-suhu::before { background: #06b6d4; }
+        .card-rr::before { background: #8b5cf6; }
+        .card-spo2::before { background: #10b981; }
+        .card-patient::before { background: #64748b; }
+
+        .form-control { 
+            border: none; font-size: 1.25rem; font-weight: 700; 
+            padding: 0; color: #0f172a; background: transparent; 
+        }
+        .form-control:focus { box-shadow: none; background: transparent; }
+
+        .unit-label { 
+            font-size: 0.7rem; color: #64748b; font-weight: 800; 
+            text-transform: uppercase; letter-spacing: 0.05em;
+            margin-bottom: 6px; display: block; 
+        }
+        
+        .mic-section { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); z-index: 1000; }
+        .btn-mic { 
+            width: 80px; height: 80px; border-radius: 50%; border: none; 
+            background: #ffffff; color: #ef4444; font-size: 30px; 
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); 
+            display: flex; align-items: center; justify-content: center;
+        }
+        .btn-mic.listening { background: #ef4444; color: white; transform: scale(1.1); }
+
+        .history-section { margin-top: 40px; padding: 15px; }
+        .table-responsive { border-radius: 20px; border: 1px solid #f1f5f9; overflow-x: auto; }
+        .table-custom { min-width: 700px; background: white; margin-bottom: 0; }
+        .table-custom th { 
+            background: #f8fafc; font-size: 0.65rem; color: #64748b; 
+            padding: 16px 12px; border: none; font-weight: 800;
+        }
+        .table-custom td { padding: 16px 12px; font-size: 0.85rem; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
+        
+        .val-highlight { color: #2563eb; font-weight: 700; }
+
+        .btn-save { 
+            background: var(--medical-blue); color: white; border: none; padding: 18px; 
+            border-radius: 20px; font-weight: 700; width: 100%; 
+            box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header mb-4">
+        <div class="d-inline-block p-3 bg-white bg-opacity-10 rounded-circle mb-3">
+            <i class="fas fa-notes-medical fs-2"></i>
+        </div>
+        <h3 class="mb-1">VitalsVoice Pro</h3>
+        <p class="small opacity-75 mb-0 fw-semibold">Dokumentasi Kesehatan Cerdas</p>
+    </div>
+
+    <div class="px-3">
+        <div id="status-container" class="text-center mb-4">
+            <span id="status" class="badge bg-white text-primary shadow-sm px-4 py-2 rounded-pill" style="font-weight: 600; border: 1px solid #e2e8f0;">
+                Siap menerima suara
+            </span>
+        </div>
+
+        <div class="card vitals-card card-patient p-4 mb-4">
+            <div class="row g-3">
+                <div class="col-7">
+                    <label class="unit-label">Nama Pasien</label>
+                    <input type="text" id="nama" class="form-control" placeholder="Nama Lengkap">
+                </div>
+                <div class="col-5">
+                    <label class="unit-label">Ruang / Bed</label>
+                    <input type="text" id="lokasi" class="form-control" placeholder="Lokasi">
+                </div>
+            </div>
+        </div>
+
+        <div class="card vitals-card card-td p-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="flex-grow-1">
+                    <span class="unit-label">Tekanan Darah (mmHg)</span>
+                    <input type="text" id="td" class="form-control" placeholder="000/00">
+                </div>
+                <div class="bg-danger bg-opacity-10 p-3 rounded-4"><i class="fas fa-heartbeat text-danger"></i></div>
+            </div>
+        </div>
+
+        <div class="card vitals-card card-nadi p-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="flex-grow-1">
+                    <span class="unit-label">Denyut Nadi (bpm)</span>
+                    <input type="number" id="nadi" class="form-control" placeholder="00">
+                </div>
+                <div class="bg-warning bg-opacity-10 p-3 rounded-4"><i class="fas fa-pulse text-warning"></i></div>
+            </div>
+        </div>
+
+        <div class="card vitals-card card-suhu p-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="flex-grow-1">
+                    <span class="unit-label">Suhu Tubuh (°C)</span>
+                    <input type="text" id="suhu" class="form-control" placeholder="00.0">
+                </div>
+                <div class="bg-info bg-opacity-10 p-3 rounded-4"><i class="fas fa-thermometer-half text-info"></i></div>
+            </div>
+        </div>
+
+        <div class="card vitals-card card-rr p-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="flex-grow-1">
+                    <span class="unit-label">Frekuensi Napas (x/mnt)</span>
+                    <input type="number" id="rr" class="form-control" placeholder="00">
+                </div>
+                <div class="bg-primary bg-opacity-10 p-3 rounded-4"><i class="fas fa-wind text-primary"></i></div>
+            </div>
+        </div>
+
+        <div class="card vitals-card card-spo2 p-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="flex-grow-1">
+                    <span class="unit-label">Saturasi Oksigen (%)</span>
+                    <input type="number" id="spo2" class="form-control" placeholder="00">
+                </div>
+                <div class="bg-success bg-opacity-10 p-3 rounded-4"><i class="fas fa-lungs text-success"></i></div>
+            </div>
+        </div>
+
+        <button class="btn btn-save mt-3 mb-5" onclick="saveData()">
+            SIMPAN REKAM MEDIS
+        </button>
+
+        <div class="history-section px-0">
+            <div class="d-flex justify-content-between align-items-end mb-3">
+                <h5 class="fw-bold mb-0">Riwayat Terkini</h5>
+                <button class="btn btn-sm text-danger fw-bold text-decoration-none" onclick="clearHistory()">Hapus Semua</button>
+            </div>
+            
+            <div class="table-responsive shadow-sm">
+                <table class="table table-custom">
+                    <thead>
+                        <tr>
+                            <th>WAKTU</th>
+                            <th>NAMA PASIEN</th>
+                            <th>TD</th>
+                            <th>NADI</th>
+                            <th>SUHU</th>
+                            <th>RR</th>
+                            <th>SPO2</th>
+                            <th>AKSI</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyBody"></tbody>
+                </table>
+            </div>
+
+            <button class="btn btn-dark w-100 mt-4 py-3 rounded-4 fw-bold shadow-lg" onclick="downloadPDF()">
+                <i class="fas fa-file-pdf me-2 text-danger"></i>UNDUH LAPORAN PDF
+            </button>
+        </div>
+    </div>
+
+    <div class="mic-section">
+        <button id="start-btn" class="btn-mic shadow-lg">
+            <i class="fas fa-microphone"></i>
+        </button>
+    </div>
+</div>
+
+<script>
+    let historyData = [];
+    const startBtn = document.getElementById('start-btn');
+    const statusText = document.getElementById('status');
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (SpeechRecognition) {
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'id-ID';
+        startBtn.addEventListener('click', () => recognition.start());
+        recognition.onstart = () => { 
+            startBtn.classList.add('listening'); 
+            statusText.innerHTML = '<i class="fas fa-microphone-alt me-2"></i>Mendengarkan...';
+        };
+        recognition.onresult = (event) => { parseVitals(event.results[0][0].transcript.toLowerCase()); };
+        recognition.onspeechend = () => { 
+            recognition.stop(); 
+            startBtn.classList.remove('listening'); 
+            statusText.innerText = "Mengolah Data..."; 
+        };
+    }
+
+    function parseVitals(text) {
+        const cleanText = text.replace(/koma/g, '.');
+        const tdMatch = cleanText.match(/(darah|tensi) (\d+[\/|\s]per\s\d+|\d+\/\d+)/);
+        const nadiMatch = cleanText.match(/nadi (\d+)/);
+        const suhuMatch = cleanText.match(/suhu (\d+[.,]?\d*)/);
+        const rrMatch = cleanText.match(/(respirasi|nafas|napas|rr) (\d+)/);
+        const spoMatch = cleanText.match(/(saturasi|spo2|oksigen) (\d+)/);
+
+        if (tdMatch) document.getElementById('td').value = tdMatch[2].replace(' per ', '/');
+        if (nadiMatch) document.getElementById('nadi').value = nadiMatch[1];
+        if (suhuMatch) document.getElementById('suhu').value = suhuMatch[1];
+        if (rrMatch) document.getElementById('rr').value = rrMatch[2];
+        if (spoMatch) document.getElementById('spo2').value = spoMatch[2];
+    }
+
+    function saveData() {
+        if(!document.getElementById('nama').value) { alert("Harap isi nama pasien!"); return; }
+        const entry = {
+            id: Date.now(),
+            waktu: new Date().toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'}),
+            nama: document.getElementById('nama').value,
+            td: document.getElementById('td').value || "-",
+            nadi: document.getElementById('nadi').value || "-",
+            suhu: document.getElementById('suhu').value || "-",
+            rr: document.getElementById('rr').value || "-",
+            spo2: document.getElementById('spo2').value || "-"
+        };
+        historyData.unshift(entry);
+        renderTable();
+        ['td','nadi','suhu','rr','spo2','nama','lokasi'].forEach(id => { if(document.getElementById(id)) document.getElementById(id).value = ""; });
+    }
+
+    function renderTable() {
+        const body = document.getElementById('historyBody');
+        body.innerHTML = historyData.map(item => `
+            <tr>
+                <td><small class="text-muted fw-bold">${item.waktu}</small></td>
+                <td><span class="fw-bold">${item.nama}</span></td>
+                <td class="val-highlight">${item.td}</td>
+                <td>${item.nadi}</td>
+                <td>${item.suhu}°C</td>
+                <td>${item.rr}</td>
+                <td>${item.spo2}%</td>
+                <td><button class="btn btn-sm text-danger opacity-25" onclick="deleteItem(${item.id})"><i class="fas fa-trash"></i></button></td>
+            </tr>
+        `).join('');
+    }
+
+    function deleteItem(id) { historyData = historyData.filter(item => item.id !== id); renderTable(); }
+    function clearHistory() { if(confirm("Hapus semua riwayat secara permanen?")) { historyData = []; renderTable(); } }
+
+    function downloadPDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF('l', 'mm', 'a4');
+        doc.setFont("helvetica", "bold");
+        doc.text("LAPORAN RINGKASAN TANDA VITAL PASIEN", 14, 20);
+        const tableColumn = ["WAKTU", "NAMA PASIEN", "TD (mmHg)", "NADI (bpm)", "SUHU (C)", "RR", "SPO2 (%)"];
+        const tableRows = historyData.map(i => [i.waktu, i.nama, i.td, i.nadi, i.suhu, i.rr, i.spo2]);
+        doc.autoTable({ head: [tableColumn], body: tableRows, startY: 30, theme: 'grid', headStyles: { fillColor: [37, 99, 235] } });
+        doc.save(`Laporan_TTV_${Date.now()}.pdf`);
+    }
+</script>
+</body>
+</html>
